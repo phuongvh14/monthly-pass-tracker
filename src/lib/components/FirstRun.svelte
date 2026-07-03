@@ -3,22 +3,25 @@
 
   let { onComplete }: { onComplete: (s: Settings) => void } = $props();
 
-  let passPrice = $state(0);
+  // Svelte binds an empty type="number" input to null, so the form widens amounts to number | null.
+  type Row = { id: string; label: string; amount: number | null };
+
+  let passPrice = $state<number | null>(null);
   let currency = $state('₫');
-  let presets = $state<FarePreset[]>([{ id: crypto.randomUUID(), label: '', amount: 0 }]);
+  let presets = $state<Row[]>([{ id: crypto.randomUUID(), label: '', amount: null }]);
   let error = $state('');
 
   function addPreset() {
-    if (presets.length < 8) presets.push({ id: crypto.randomUUID(), label: '', amount: 0 });
+    if (presets.length < 8) presets.push({ id: crypto.randomUUID(), label: '', amount: null });
   }
 
   function start() {
-    if (!passPrice || passPrice <= 0) {
+    if (typeof passPrice !== 'number' || passPrice <= 0) {
       error = 'Enter your monthly pass price.';
       return;
     }
-    const clean = presets
-      .filter((p) => p.amount > 0)
+    const clean: FarePreset[] = presets
+      .filter((p): p is Row & { amount: number } => typeof p.amount === 'number' && p.amount > 0)
       .map((p) => (p.label ? { id: p.id, label: p.label, amount: p.amount } : { id: p.id, amount: p.amount }));
     if (clean.length === 0) {
       error = 'Add at least one fare preset.';
