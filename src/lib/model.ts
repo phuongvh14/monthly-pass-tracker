@@ -92,3 +92,11 @@ export function rollover(data: Data, now: Date): Data {
   );
   return { ...data, months: [...months, newMonth(id, data.settings)] };
 }
+
+export function formatMoney(amount: number, currency: string): string {
+  return amount.toLocaleString('en-US') + currency;
+}
+
+export function formatShort(amount: number): string {
+  return amount >= 1000 ? `${Math.round(amount / 1000)}K` : String(amount);
+}

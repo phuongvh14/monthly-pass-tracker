@@ -2,6 +2,8 @@ import { describe, expect, test } from 'vitest';
 import {
   addRide,
   currentMonth,
+  formatMoney,
+  formatShort,
   monthIdFor,
   monthName,
   newMonth,
@@ -169,5 +171,17 @@ describe('rollover', () => {
     rollover(data, new Date(2026, 7, 1));
     expect(data.months).toHaveLength(1);
     expect(data.months[0].sealed).toBe(false);
+  });
+});
+
+describe('formatting', () => {
+  test('formatMoney groups thousands and appends the currency', () => {
+    expect(formatMoney(128000, '₫')).toBe('128,000₫');
+    expect(formatMoney(0, '₫')).toBe('0₫');
+  });
+  test('formatShort abbreviates thousands', () => {
+    expect(formatShort(72000)).toBe('72K');
+    expect(formatShort(7000)).toBe('7K');
+    expect(formatShort(500)).toBe('500');
   });
 });
