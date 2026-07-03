@@ -23,8 +23,16 @@ describe('load / save', () => {
     expect(load(localStorage)).toEqual({ data: null, quarantined: null });
   });
   test('save then load round-trips', () => {
-    save(localStorage, data);
+    expect(save(localStorage, data)).toBe(true);
     expect(load(localStorage)).toEqual({ data, quarantined: null });
+  });
+  test('save returns false when storage throws (quota/blocked)', () => {
+    const throwing = {
+      setItem() {
+        throw new Error('quota');
+      }
+    } as unknown as Storage;
+    expect(save(throwing, data)).toBe(false);
   });
   test('corrupted JSON is quarantined and cleared, never thrown', () => {
     localStorage.setItem('pass-tracker-data', '{not json');
@@ -39,6 +47,16 @@ describe('load / save', () => {
     const r = load(localStorage);
     expect(r.data).toBeNull();
     expect(r.quarantined).toBe('{"hello":"world"}');
+  });
+  test('an existing quarantine is not clobbered by a later corruption', () => {
+    localStorage.setItem('pass-tracker-data', '{corrupt A');
+    load(localStorage); // quarantines A
+    localStorage.setItem('pass-tracker-data', '{corrupt B');
+    const r = load(localStorage);
+    expect(r.data).toBeNull();
+    expect(r.quarantined).toBe('{corrupt B');
+    expect(localStorage.getItem('pass-tracker-quarantine')).toBe('{corrupt A');
+    expect(localStorage.getItem('pass-tracker-data')).toBeNull();
   });
 });
 
@@ -59,6 +77,21 @@ describe('validateData', () => {
     const badRide = structuredClone(data) as any;
     badRide.months[0].rides[0].amount = 'seven';
     expect(validateData(badRide)).toBe(false);
+  });
+  test('rejects empty presets', () => {
+    const d = structuredClone(data);
+    d.settings.presets = [];
+    expect(validateData(d)).toBe(false);
+  });
+  test('rejects more than 8 presets', () => {
+    const d = structuredClone(data);
+    d.settings.presets = Array.from({ length: 9 }, (_, i) => ({ id: `p${i}`, amount: 7000 }));
+    expect(validateData(d)).toBe(false);
+  });
+  test('rejects empty months (invariant: months never empty)', () => {
+    const d = structuredClone(data);
+    d.months = [];
+    expect(validateData(d)).toBe(false);
   });
 });
 

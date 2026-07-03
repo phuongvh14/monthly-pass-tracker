@@ -120,6 +120,7 @@ PWA via `vite-plugin-pwa`: manifest + service worker → installable on the phon
 - **Corrupted localStorage on boot:** quarantine the raw blob (offer it as a download) and start fresh; never crash on parse.
 - **Import validation:** full schema check; clear rejection message for non-matching files.
 - **Import replace:** destructive, so always preceded by the two-sided confirmation summary.
+- **Failed save (quota/blocked storage):** `save()` returns false and the app shows a warning advising export.
 
 ## Testing
 

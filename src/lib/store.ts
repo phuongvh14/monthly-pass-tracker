@@ -44,11 +44,15 @@ export function validateData(x: unknown): x is Data {
   const s = d.settings as Record<string, unknown> | null | undefined;
   if (typeof s !== 'object' || s === null) return false;
   if (typeof s.currency !== 'string' || typeof s.defaultPassPrice !== 'number') return false;
-  if (!Array.isArray(s.presets) || !s.presets.every(isPreset)) return false;
-  return Array.isArray(d.months) && d.months.every(isMonth);
+  if (!Array.isArray(s.presets) || s.presets.length < 1 || s.presets.length > 8) return false;
+  if (!s.presets.every(isPreset)) return false;
+  return Array.isArray(d.months) && d.months.length >= 1 && d.months.every(isMonth);
 }
 
-/** Future schema migrations switch on `version` here; v1 passes through. */
+/**
+ * Future schema migrations switch on `version` here; v1 passes through.
+ * Must not throw; unknown/newer versions pass through and are rejected by validateData.
+ */
 function migrate(parsed: unknown): unknown {
   return parsed;
 }
@@ -64,23 +68,29 @@ export function load(storage: Storage): LoadResult {
   } catch {
     // fall through to quarantine
   }
-  storage.setItem(QUARANTINE_KEY, raw);
+  // The first quarantined blob is preserved until cleared; later corruptions never overwrite it.
+  if (storage.getItem(QUARANTINE_KEY) === null) storage.setItem(QUARANTINE_KEY, raw);
   storage.removeItem(KEY);
   return { data: null, quarantined: raw };
 }
 
-export function save(storage: Storage, data: Data): void {
-  storage.setItem(KEY, JSON.stringify(data));
+/** Returns false when storage rejects the write (quota exceeded / blocked storage). */
+export function save(storage: Storage, data: Data): boolean {
+  try {
+    storage.setItem(KEY, JSON.stringify(data));
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function importJson(text: string): Data {
   let parsed: unknown;
   try {
-    parsed = JSON.parse(text);
+    parsed = migrate(JSON.parse(text));
   } catch {
     throw new Error("This doesn't look like a pass-tracker file (not valid JSON).");
   }
-  parsed = migrate(parsed);
   if (!validateData(parsed)) throw new Error("This doesn't look like a pass-tracker file.");
   return parsed;
 }
