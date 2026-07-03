@@ -1,8 +1,9 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/svelte';
 import PunchButtons from './components/PunchButtons.svelte';
 import FareMeter from './components/FareMeter.svelte';
 import ArchiveDrawer from './components/ArchiveDrawer.svelte';
+import RideList from './components/RideList.svelte';
 import type { FarePreset, Month } from './model';
 
 const month = (over: Partial<Month> = {}): Month => ({
@@ -54,5 +55,22 @@ describe('ArchiveDrawer', () => {
     expect(screen.getByText('JUNE 2026')).toBeTruthy();
     expect(screen.getByText('WORTH IT')).toBeTruthy();
     expect(screen.queryByText('JULY 2026')).toBeNull();
+  });
+});
+
+describe('RideList', () => {
+  test('scribble strikes then reports undo after the animation', async () => {
+    vi.useFakeTimers();
+    try {
+      let undone = 0;
+      const m = month({ rides: [{ at: new Date().toISOString(), amount: 7000 }] }); // today → animated path
+      render(RideList, { month: m, currency: '₫', onUndo: () => undone++ });
+      await fireEvent.click(screen.getByRole('button', { name: /scribble out last punch/i }));
+      expect(undone).toBe(0); // not yet — animation window
+      vi.advanceTimersByTime(350);
+      expect(undone).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
