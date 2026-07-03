@@ -13,6 +13,7 @@
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^5.0.0",
+    "@testing-library/svelte": "^5.4.2",
     "jsdom": "^25.0.0",
     "svelte": "^5.16.0",
     "svelte-check": "^4.7.1",
