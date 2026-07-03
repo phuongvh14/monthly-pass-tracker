@@ -103,9 +103,9 @@
   <SettingsPanel {data} onUpdate={updateSettings} onImport={replaceData} onClose={() => (view = 'home')} />
 {:else}
   <header class="app-head">
-    <button class="iconbtn" onclick={() => (view = 'archive')}>☰</button>
+    <button class="iconbtn" onclick={() => (view = 'archive')} aria-label="open archive">☰</button>
     <span>{monthName(currentMonth(data).id)}</span>
-    <button class="iconbtn" onclick={() => (view = 'settings')}>⚙</button>
+    <button class="iconbtn" onclick={() => (view = 'settings')} aria-label="open settings">⚙</button>
   </header>
   <FareMeter
     month={currentMonth(data)}

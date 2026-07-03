@@ -12,7 +12,7 @@
 </script>
 
 <header class="app-head">
-  <button class="iconbtn" onclick={onClose}>✕</button>
+  <button class="iconbtn" onclick={onClose} aria-label="close archive">✕</button>
   <span>THE DRAWER</span>
   <span style="width:34px"></span>
 </header>
