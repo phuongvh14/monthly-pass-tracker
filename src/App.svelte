@@ -18,6 +18,7 @@
   import FareMeter from './lib/components/FareMeter.svelte';
   import RideList from './lib/components/RideList.svelte';
   import PunchButtons from './lib/components/PunchButtons.svelte';
+  import ArchiveDrawer from './lib/components/ArchiveDrawer.svelte';
 
   const initial = load(localStorage);
   let data = $state<Data | null>(initial.data ? rollover(initial.data, new Date()) : null);
@@ -80,6 +81,13 @@
 
 {#if !data}
   <FirstRun onComplete={begin} />
+{:else if view === 'archive'}
+  <ArchiveDrawer
+    months={data.months}
+    defaultPassPrice={data.settings.defaultPassPrice}
+    currency={data.settings.currency}
+    onClose={() => (view = 'home')}
+  />
 {:else}
   <header class="app-head">
     <button class="iconbtn" onclick={() => (view = 'archive')}>☰</button>
