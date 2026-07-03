@@ -5,6 +5,7 @@ import {
   monthIdFor,
   monthName,
   newMonth,
+  rollover,
   togglePass,
   undoLastRide,
   updateCurrentMonth,
@@ -130,5 +131,43 @@ describe('newMonth / currentMonth / updateCurrentMonth', () => {
     expect(next.months[1].passPrice).toBeNull();
     expect(next.months[0]).toBe(data.months[0]);
     expect(data.months[1].passPrice).toBe(200000);
+  });
+});
+
+describe('rollover', () => {
+  const base = (): Data => ({ version: 1, settings, months: [month()] });
+
+  test('same month → unchanged', () => {
+    const data = base();
+    expect(rollover(data, new Date(2026, 6, 15))).toBe(data);
+  });
+
+  test('new month seals the old one and starts fresh', () => {
+    const next = rollover(base(), new Date(2026, 7, 1));
+    expect(next.months).toHaveLength(2);
+    expect(next.months[0].sealed).toBe(true);
+    expect(next.months[1]).toEqual(newMonth('2026-08', settings));
+  });
+
+  test('sealing freezes the reference price at the current default', () => {
+    const data: Data = {
+      version: 1,
+      settings: { ...settings, defaultPassPrice: 250000 },
+      months: [month({ passPrice: null, referencePassPrice: 200000 })]
+    };
+    const next = rollover(data, new Date(2026, 7, 1));
+    expect(next.months[0].referencePassPrice).toBe(250000);
+  });
+
+  test('skipped months create no empty stubs', () => {
+    const next = rollover(base(), new Date(2026, 9, 5)); // July → October
+    expect(next.months.map((m) => m.id)).toEqual(['2026-07', '2026-10']);
+  });
+
+  test('does not mutate its input', () => {
+    const data = base();
+    rollover(data, new Date(2026, 7, 1));
+    expect(data.months).toHaveLength(1);
+    expect(data.months[0].sealed).toBe(false);
   });
 });

@@ -82,3 +82,13 @@ export function updateCurrentMonth(data: Data, fn: (m: Month) => Month): Data {
   months[months.length - 1] = fn(months[months.length - 1]);
   return { ...data, months };
 }
+
+export function rollover(data: Data, now: Date): Data {
+  const id = monthIdFor(now);
+  const last = data.months[data.months.length - 1];
+  if (last && last.id === id) return data;
+  const months = data.months.map((m) =>
+    m.sealed ? m : { ...m, sealed: true, referencePassPrice: data.settings.defaultPassPrice }
+  );
+  return { ...data, months: [...months, newMonth(id, data.settings)] };
+}
