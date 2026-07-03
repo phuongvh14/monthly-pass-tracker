@@ -22,6 +22,7 @@ export function monthIdFor(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
 }
 
+/** Assumes a validated `YYYY-MM` id (store-level validateData enforces this on import). */
 export function monthName(id: string): string {
   const [y, m] = id.split('-').map(Number);
   const name = new Date(y, m - 1, 1).toLocaleString('en-US', { month: 'long' });
@@ -50,6 +51,10 @@ export function verdict(month: Month, defaultPassPrice: number): Verdict {
     : { kind: 'pass-was-cheaper', amount: paid - ref };
 }
 
+/**
+ * `at` is stored as a UTC ISO datetime; month membership comes from the containing
+ * Month record (the month the ride was punched into), never re-derived from `at`.
+ */
 export function addRide(month: Month, amount: number, label: string | undefined, at: Date): Month {
   const ride: Ride = label ? { at: at.toISOString(), amount, label } : { at: at.toISOString(), amount };
   return { ...month, rides: [...month.rides, ride] };
@@ -73,10 +78,12 @@ export function newMonth(id: string, settings: Settings): Month {
   };
 }
 
+/** Invariant: `data.months` is never empty (first run seeds a month; rollover only appends). */
 export function currentMonth(data: Data): Month {
   return data.months[data.months.length - 1];
 }
 
+/** Invariant: `data.months` is never empty (first run seeds a month; rollover only appends). */
 export function updateCurrentMonth(data: Data, fn: (m: Month) => Month): Data {
   const months = [...data.months];
   months[months.length - 1] = fn(months[months.length - 1]);

@@ -115,6 +115,11 @@ describe('togglePass', () => {
     expect(noPass.passPrice).toBeNull();
     expect(togglePass(noPass, 200000).passPrice).toBe(200000);
   });
+  test('togglePass does not mutate its input', () => {
+    const m = month();
+    togglePass(m, 200000);
+    expect(m.passPrice).toBe(200000);
+  });
 });
 
 describe('newMonth / currentMonth / updateCurrentMonth', () => {
@@ -171,6 +176,12 @@ describe('rollover', () => {
     rollover(data, new Date(2026, 7, 1));
     expect(data.months).toHaveLength(1);
     expect(data.months[0].sealed).toBe(false);
+  });
+
+  test('rollover keeps already-sealed months by reference', () => {
+    const sealedJune = month({ id: '2026-06', sealed: true });
+    const data: Data = { version: 1, settings, months: [sealedJune, month()] };
+    expect(rollover(data, new Date(2026, 7, 1)).months[0]).toBe(sealedJune);
   });
 });
 

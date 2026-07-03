@@ -71,7 +71,7 @@ type Settings = {
 
 type FarePreset = { id: string; label?: string; amount: number };
 
-type Ride = { at: string /* ISO datetime, device-local */; amount: number; label?: string };
+type Ride = { at: string /* UTC ISO datetime; rendered in device-local time */; amount: number; label?: string };
 
 type Month = {
   id: string;                // "2026-07"
@@ -84,7 +84,7 @@ type Month = {
 type Data = { version: 1; settings: Settings; months: Month[] };
 ```
 
-Month bucketing and "today/yesterday" grouping use the device's local timezone.
+Month bucketing and "today/yesterday" grouping use the device's local timezone. A ride belongs to the month record it was punched into (bucketed by device-local time at punch); `at` is never used to re-derive month membership.
 
 ## Savings math
 
