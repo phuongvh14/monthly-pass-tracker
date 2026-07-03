@@ -49,3 +49,36 @@ export function verdict(month: Month, defaultPassPrice: number): Verdict {
     ? { kind: 'good-call', amount: ref - paid }
     : { kind: 'pass-was-cheaper', amount: paid - ref };
 }
+
+export function addRide(month: Month, amount: number, label: string | undefined, at: Date): Month {
+  const ride: Ride = label ? { at: at.toISOString(), amount, label } : { at: at.toISOString(), amount };
+  return { ...month, rides: [...month.rides, ride] };
+}
+
+export function undoLastRide(month: Month): Month {
+  return { ...month, rides: month.rides.slice(0, -1) };
+}
+
+export function togglePass(month: Month, defaultPassPrice: number): Month {
+  return { ...month, passPrice: month.passPrice === null ? defaultPassPrice : null };
+}
+
+export function newMonth(id: string, settings: Settings): Month {
+  return {
+    id,
+    passPrice: settings.defaultPassPrice,
+    referencePassPrice: settings.defaultPassPrice,
+    rides: [],
+    sealed: false
+  };
+}
+
+export function currentMonth(data: Data): Month {
+  return data.months[data.months.length - 1];
+}
+
+export function updateCurrentMonth(data: Data, fn: (m: Month) => Month): Data {
+  const months = [...data.months];
+  months[months.length - 1] = fn(months[months.length - 1]);
+  return { ...data, months };
+}

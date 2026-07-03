@@ -1,5 +1,20 @@
 import { describe, expect, test } from 'vitest';
-import { monthIdFor, monthName, verdict, wouldHavePaid, type Month, type Ride } from './model';
+import {
+  addRide,
+  currentMonth,
+  monthIdFor,
+  monthName,
+  newMonth,
+  togglePass,
+  undoLastRide,
+  updateCurrentMonth,
+  verdict,
+  wouldHavePaid,
+  type Data,
+  type Month,
+  type Ride,
+  type Settings
+} from './model';
 
 export const ride = (amount: number, at = '2026-07-01T08:00:00.000Z'): Ride => ({ at, amount });
 
@@ -62,5 +77,58 @@ describe('verdict — no-pass month', () => {
   test('exact tie is a good call', () => {
     const m = month({ passPrice: null, rides: [ride(200000)] });
     expect(verdict(m, 200000)).toEqual({ kind: 'good-call', amount: 0 });
+  });
+});
+
+const settings: Settings = {
+  currency: '₫',
+  defaultPassPrice: 200000,
+  presets: [{ id: 'a', label: 'bus', amount: 7000 }]
+};
+
+describe('addRide / undoLastRide', () => {
+  test('addRide appends without mutating the original', () => {
+    const m0 = month();
+    const m1 = addRide(m0, 7000, 'bus', new Date('2026-07-03T08:12:00Z'));
+    expect(m0.rides).toHaveLength(0);
+    expect(m1.rides).toEqual([{ at: '2026-07-03T08:12:00.000Z', amount: 7000, label: 'bus' }]);
+  });
+  test('addRide omits empty labels', () => {
+    const m = addRide(month(), 7000, undefined, new Date('2026-07-03T08:12:00Z'));
+    expect('label' in m.rides[0]).toBe(false);
+  });
+  test('undoLastRide removes only the most recent ride', () => {
+    const m = month({ rides: [ride(7000), ride(15000)] });
+    expect(undoLastRide(m).rides).toEqual([ride(7000)]);
+  });
+  test('undoLastRide on empty month is a no-op', () => {
+    expect(undoLastRide(month()).rides).toEqual([]);
+  });
+});
+
+describe('togglePass', () => {
+  test('flips a pass month to no-pass and back', () => {
+    const noPass = togglePass(month(), 200000);
+    expect(noPass.passPrice).toBeNull();
+    expect(togglePass(noPass, 200000).passPrice).toBe(200000);
+  });
+});
+
+describe('newMonth / currentMonth / updateCurrentMonth', () => {
+  test('newMonth starts fresh with the default pass price', () => {
+    expect(newMonth('2026-08', settings)).toEqual({
+      id: '2026-08', passPrice: 200000, referencePassPrice: 200000, rides: [], sealed: false
+    });
+  });
+  test('currentMonth is the last month', () => {
+    const data: Data = { version: 1, settings, months: [month({ id: '2026-06', sealed: true }), month()] };
+    expect(currentMonth(data).id).toBe('2026-07');
+  });
+  test('updateCurrentMonth replaces only the last month, immutably', () => {
+    const data: Data = { version: 1, settings, months: [month({ id: '2026-06', sealed: true }), month()] };
+    const next = updateCurrentMonth(data, (m) => ({ ...m, passPrice: null }));
+    expect(next.months[1].passPrice).toBeNull();
+    expect(next.months[0]).toBe(data.months[0]);
+    expect(data.months[1].passPrice).toBe(200000);
   });
 });
