@@ -6,10 +6,18 @@
     newMonth,
     rollover,
     currentMonth,
+    addRide,
+    togglePass,
+    undoLastRide,
+    updateCurrentMonth,
     type Data,
-    type Settings
+    type Settings,
+    type FarePreset
   } from './lib/model';
   import FirstRun from './lib/components/FirstRun.svelte';
+  import FareMeter from './lib/components/FareMeter.svelte';
+  import RideList from './lib/components/RideList.svelte';
+  import PunchButtons from './lib/components/PunchButtons.svelte';
 
   const initial = load(localStorage);
   let data = $state<Data | null>(initial.data ? rollover(initial.data, new Date()) : null);
@@ -23,6 +31,22 @@
 
   function begin(settings: Settings) {
     data = { version: 1, settings, months: [newMonth(monthIdFor(new Date()), settings)] };
+  }
+
+  function punch(p: FarePreset) {
+    if (!data) return;
+    data = updateCurrentMonth(rollover(data, new Date()), (m) => addRide(m, p.amount, p.label, new Date()));
+  }
+
+  function undo() {
+    if (!data) return;
+    data = updateCurrentMonth(data, undoLastRide);
+  }
+
+  function togglePassMonth() {
+    if (!data) return;
+    const price = data.settings.defaultPassPrice;
+    data = updateCurrentMonth(data, (m) => togglePass(m, price));
   }
 
   function downloadQuarantined() {
@@ -62,5 +86,12 @@
     <span>{monthName(currentMonth(data).id)}</span>
     <button class="iconbtn" onclick={() => (view = 'settings')}>⚙</button>
   </header>
-  <p style="text-align:center; font-size:12px">home screen arrives in the next task (view: {view})</p>
+  <FareMeter
+    month={currentMonth(data)}
+    defaultPassPrice={data.settings.defaultPassPrice}
+    currency={data.settings.currency}
+    onTogglePass={togglePassMonth}
+  />
+  <RideList month={currentMonth(data)} currency={data.settings.currency} onUndo={undo} />
+  <PunchButtons presets={data.settings.presets} onPunch={punch} />
 {/if}
