@@ -106,6 +106,9 @@
 
 <div class="ticket" style="margin-top:12px">
   <div class="ticket-head">★ MOVE YOUR DATA ★</div>
+  <p style="font-size:10px; text-align:center; margin:6px 0 0; opacity:.7">
+    exports your saved data — press SAVE first if you changed anything above
+  </p>
   <div style="display:flex; justify-content:space-around; margin-top:10px">
     <button class="linkish" onclick={exportData}>export → file</button>
     <label class="linkish" style="width:auto; margin:0; font-size:12px; letter-spacing:normal">
