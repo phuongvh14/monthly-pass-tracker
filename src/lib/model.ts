@@ -31,3 +31,21 @@ export function monthName(id: string): string {
 export function wouldHavePaid(month: Month): number {
   return month.rides.reduce((sum, r) => sum + r.amount, 0);
 }
+
+export type Verdict =
+  | { kind: 'worth-it'; amount: number }
+  | { kind: 'short'; amount: number }
+  | { kind: 'good-call'; amount: number }
+  | { kind: 'pass-was-cheaper'; amount: number };
+
+export function verdict(month: Month, defaultPassPrice: number): Verdict {
+  const paid = wouldHavePaid(month);
+  if (month.passPrice !== null) {
+    const diff = paid - month.passPrice;
+    return diff >= 0 ? { kind: 'worth-it', amount: diff } : { kind: 'short', amount: -diff };
+  }
+  const ref = month.sealed ? month.referencePassPrice : defaultPassPrice;
+  return paid <= ref
+    ? { kind: 'good-call', amount: ref - paid }
+    : { kind: 'pass-was-cheaper', amount: paid - ref };
+}
