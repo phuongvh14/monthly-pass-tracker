@@ -19,6 +19,7 @@
   import RideList from './lib/components/RideList.svelte';
   import PunchButtons from './lib/components/PunchButtons.svelte';
   import ArchiveDrawer from './lib/components/ArchiveDrawer.svelte';
+  import SettingsPanel from './lib/components/SettingsPanel.svelte';
 
   const initial = load(localStorage);
   let data = $state<Data | null>(initial.data ? rollover(initial.data, new Date()) : null);
@@ -48,6 +49,16 @@
     if (!data) return;
     const price = data.settings.defaultPassPrice;
     data = updateCurrentMonth(data, (m) => togglePass(m, price));
+  }
+
+  function updateSettings(s: Settings) {
+    if (!data) return;
+    data = { ...data, settings: s };
+    data = updateCurrentMonth(data, (m) => (m.passPrice !== null ? { ...m, passPrice: s.defaultPassPrice } : m));
+  }
+
+  function replaceData(d: Data) {
+    data = rollover(d, new Date());
   }
 
   function downloadQuarantined() {
@@ -88,6 +99,8 @@
     currency={data.settings.currency}
     onClose={() => (view = 'home')}
   />
+{:else if view === 'settings'}
+  <SettingsPanel {data} onUpdate={updateSettings} onImport={replaceData} onClose={() => (view = 'home')} />
 {:else}
   <header class="app-head">
     <button class="iconbtn" onclick={() => (view = 'archive')}>☰</button>
