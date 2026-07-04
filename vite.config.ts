@@ -8,9 +8,10 @@ export default defineConfig({
   plugins: [
     svelte(),
     svelteTesting(),
+    // autoUpdate = next visit gets the new SW silently; an open tab keeps old code until reload (data is safe in localStorage)
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icon.svg'],
+      includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,woff,woff2}']
       },
